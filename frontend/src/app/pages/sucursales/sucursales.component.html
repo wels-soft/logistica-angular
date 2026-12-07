@@ -1,0 +1,169 @@
+<section class="sucursales-page">
+  <header class="page-header">
+    <div>
+      <h1>Gestión de Sucursales</h1>
+      <p>Administra las sedes operativas registradas en la plataforma.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      [disabled]="isLoadingList()"
+      (click)="loadSucursales()"
+    >
+      {{ isLoadingList() ? 'Actualizando...' : 'Actualizar listado' }}
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="loadSucursales()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <div class="sucursales-grid">
+    <section class="card form-card" aria-labelledby="form-title">
+      <h2 id="form-title">
+        {{ editingId() !== null ? 'Editar Sucursal #' + editingId() : 'Nueva Sucursal' }}
+      </h2>
+
+      <form class="crud-form" [formGroup]="sucursalForm" (ngSubmit)="onSubmit()" novalidate>
+        <app-form-field
+          id="nombre"
+          label="Nombre de la sucursal"
+          placeholder="Ej. Sede Centro"
+          [control]="sucursalForm.controls.nombre"
+        />
+
+        <app-form-field
+          id="ciudad"
+          label="Ciudad"
+          placeholder="Ej. Bogotá"
+          [control]="sucursalForm.controls.ciudad"
+        />
+
+        <app-form-field
+          id="direccion"
+          label="Dirección"
+          placeholder="Ej. Calle 26 #68-35"
+          [control]="sucursalForm.controls.direccion"
+        />
+
+        <app-form-field
+          id="telefono"
+          label="Teléfono"
+          type="tel"
+          placeholder="Ej. 6014445566"
+          [control]="sucursalForm.controls.telefono"
+          [customErrors]="telefonoErrors"
+        />
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="sucursalForm.invalid || isSubmitting()"
+          >
+            {{
+              isSubmitting()
+                ? 'Guardando...'
+                : editingId() !== null
+                  ? 'Guardar cambios'
+                  : 'Crear sucursal'
+            }}
+          </button>
+
+          @if (editingId() !== null) {
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+              Cancelar
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="card table-card" aria-labelledby="table-title">
+      <div class="table-header">
+        <h2 id="table-title">Sucursales Registradas ({{ sucursales().length }})</h2>
+      </div>
+
+      @if (isLoadingList()) {
+        <p class="state-message">Cargando sucursales...</p>
+      } @else if (sucursales().length === 0) {
+        <p class="state-message">No hay sucursales registradas aún. Crea la primera desde el formulario.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Ciudad</th>
+                <th>Dirección</th>
+                <th>Teléfono</th>
+                <th class="actions-col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of sucursales(); track item.id) {
+                <tr [class.editing-row]="editingId() === item.id">
+                  <td>{{ item.id }}</td>
+                  <td class="strong-cell">{{ item.nombre }}</td>
+                  <td>{{ item.ciudad }}</td>
+                  <td>{{ item.direccion }}</td>
+                  <td>{{ item.telefono }}</td>
+                  <td class="actions-cell">
+                    @if (confirmDeleteId() === item.id) {
+                      <div class="confirm-group">
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="deletingId() === item.id"
+                          (click)="confirmDelete(item.id)"
+                        >
+                          {{ deletingId() === item.id ? 'Eliminando...' : 'Confirmar' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="cancelDelete()"
+                        >
+                          No
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="action-group">
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="startEdit(item)"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          (click)="requestDelete(item.id)"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+</section>

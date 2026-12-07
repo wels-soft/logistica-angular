@@ -1,0 +1,31 @@
+<div class="layout-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">WT</span>
+        <div class="brand-copy">
+          <span class="brand-title">WelsSoft Transporte</span>
+          <span class="brand-subtitle">Panel Logístico</span>
+        </div>
+      </div>
+
+      <div class="user-actions">
+        <span class="welcome-text">
+          Bienvenido, <strong>{{ authService.displayName() }}</strong>
+        </span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm logout-btn"
+          [disabled]="isLoggingOut()"
+          (click)="onLogout()"
+        >
+          {{ isLoggingOut() ? 'Cerrando...' : 'Cerrar sesión' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout-content">
+    <router-outlet />
+  </main>
+</div>

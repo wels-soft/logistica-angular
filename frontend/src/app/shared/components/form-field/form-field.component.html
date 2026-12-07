@@ -1,0 +1,26 @@
+<div class="field-group">
+  <label class="field-label" [for]="id">
+    {{ label }}
+    @if (requiredField) {
+      <span class="required-mark" aria-hidden="true">*</span>
+    }
+  </label>
+
+  <input
+    class="field-input"
+    [class.is-invalid]="showError"
+    [id]="id"
+    [type]="type"
+    [formControl]="control"
+    [placeholder]="placeholder"
+    [attr.autocomplete]="autocomplete"
+    [attr.aria-invalid]="showError"
+    [attr.aria-describedby]="showError ? errorId : null"
+  />
+
+  @if (showError) {
+    <p class="field-error" [id]="errorId" role="alert">
+      {{ errorMessage }}
+    </p>
+  }
+</div>

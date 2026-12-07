@@ -1,0 +1,43 @@
+<div class="login-wrapper">
+  <section class="card login-card" aria-labelledby="login-heading">
+    <header class="login-header">
+      <div class="login-logo" aria-hidden="true">WT</div>
+      <h1 id="login-heading">WelsSoft Transporte</h1>
+      <p>Ingresa con tus credenciales para administrar las sucursales.</p>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error login-alert" role="alert">
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <form class="login-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+      <app-form-field
+        id="usuario"
+        label="Usuario"
+        type="text"
+        placeholder="Ej. admin"
+        autocomplete="username"
+        [control]="loginForm.controls.usuario"
+      />
+
+      <app-form-field
+        id="password"
+        label="Contraseña"
+        type="password"
+        placeholder="Ingresa tu contraseña"
+        autocomplete="current-password"
+        [control]="loginForm.controls.password"
+      />
+
+      <button
+        type="submit"
+        class="btn btn-primary submit-btn"
+        [disabled]="loginForm.invalid || isLoading()"
+      >
+        {{ isLoading() ? 'Validando sesión...' : 'Iniciar sesión' }}
+      </button>
+    </form>
+  </section>
+</div>

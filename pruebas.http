@@ -1,0 +1,93 @@
+### Variables de entorno para pruebas (VS Code REST Client / Postman)
+# Desarrollo local:
+@baseUrl = http://localhost:8086
+# Producción:
+# @baseUrl = https://transporte.welssoft.net
+
+# Reemplaza este valor con la cookie XSRF-TOKEN obtenida en el paso 3 (Login exitoso)
+@xsrfToken = PEGAR_AQUI_EL_VALOR_DE_XSRF_TOKEN
+
+### 0. Healthcheck del Backend
+GET {{baseUrl}}/api/health
+Accept: application/json
+
+### 1. Login fallido (Credenciales inválidas -> 401 Unauthorized)
+POST {{baseUrl}}/api/login
+Content-Type: application/json
+
+{
+  "usuario": "admin",
+  "password": "PasswordIncorrecta123"
+}
+
+### 2. Acceso a recurso protegido sin sesión (401 Unauthorized)
+GET {{baseUrl}}/api/sucursales
+Accept: application/json
+
+### 3. Login exitoso (200 OK + Set-Cookie: session_id y XSRF-TOKEN)
+# @name loginExitoso
+# Nota: Copia el valor de la cookie XSRF-TOKEN de la respuesta en @xsrfToken arriba
+# para ejecutar las peticiones mutadoras (POST, PUT, DELETE).
+POST {{baseUrl}}/api/login
+Content-Type: application/json
+
+{
+  "usuario": "admin",
+  "password": "Admin2026*"
+}
+
+### 4. Validar sesión activa contra el backend (200 OK)
+GET {{baseUrl}}/api/me
+Accept: application/json
+
+### 5. Seguridad XSRF: POST sin cabecera X-XSRF-TOKEN (403 Forbidden)
+POST {{baseUrl}}/api/sucursales
+Content-Type: application/json
+
+{
+  "nombre": "Sede Bloqueada Sin XSRF",
+  "ciudad": "Bogotá",
+  "direccion": "Calle 10 #20-30",
+  "telefono": "6015550000"
+}
+
+### 6. CRUD Sucursales - Crear sucursal (201 Created)
+# @name crearSucursal
+POST {{baseUrl}}/api/sucursales
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "nombre": "Sede Principal Norte",
+  "ciudad": "Bogotá",
+  "direccion": "Autopista Norte #145-20",
+  "telefono": "6014448899"
+}
+
+### 7. CRUD Sucursales - Listar sucursales (200 OK)
+GET {{baseUrl}}/api/sucursales
+Accept: application/json
+
+### 8. CRUD Sucursales - Actualizar sucursal ID 1 (200 OK)
+PUT {{baseUrl}}/api/sucursales/1
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "nombre": "Sede Principal Norte Renovada",
+  "ciudad": "Bogotá D.C.",
+  "direccion": "Autopista Norte #145-25",
+  "telefono": "6014449900"
+}
+
+### 9. CRUD Sucursales - Eliminar sucursal ID 1 (200 OK)
+DELETE {{baseUrl}}/api/sucursales/1
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 10. Cerrar sesión (200 OK - Destruye sesión en PostgreSQL y expira cookies)
+POST {{baseUrl}}/api/logout
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 11. Verificar que la sesión fue destruida (401 Unauthorized)
+GET {{baseUrl}}/api/me
+Accept: application/json
