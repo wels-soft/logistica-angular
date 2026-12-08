@@ -13,6 +13,7 @@ import (
 type VehiculoRepository interface {
 	FindAll(ctx context.Context) ([]models.Vehiculo, error)
 	FindByID(ctx context.Context, id uint) (*models.Vehiculo, error)
+	FindByPlaca(ctx context.Context, placa string) (*models.Vehiculo, error)
 	Create(ctx context.Context, vehiculo *models.Vehiculo) error
 	Update(ctx context.Context, vehiculo *models.Vehiculo) error
 	Delete(ctx context.Context, id uint) (bool, error)
@@ -43,6 +44,20 @@ func (r *gormVehiculoRepository) FindByID(ctx context.Context, id uint) (*models
 		Preload("Sucursal").
 		Preload("Conductor").
 		First(&vehiculo, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &vehiculo, nil
+}
+
+func (r *gormVehiculoRepository) FindByPlaca(ctx context.Context, placa string) (*models.Vehiculo, error) {
+	var vehiculo models.Vehiculo
+	err := r.db.WithContext(ctx).
+		Where("placa = ?", placa).
+		First(&vehiculo).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	}

@@ -3,6 +3,9 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strconv"
+	"strings"
 
 	"logistica-backend/models"
 
@@ -13,6 +16,8 @@ import (
 type EnvioRepository interface {
 	FindAll(ctx context.Context) ([]models.Envio, error)
 	FindByID(ctx context.Context, id uint) (*models.Envio, error)
+	FindByCodigoGuia(ctx context.Context, codigoGuia string) (*models.Envio, error)
+	NextCodigoGuia(ctx context.Context) (string, error)
 	Create(ctx context.Context, envio *models.Envio) error
 	Update(ctx context.Context, envio *models.Envio) error
 	Delete(ctx context.Context, id uint) (bool, error)
@@ -52,6 +57,57 @@ func (r *gormEnvioRepository) FindByID(ctx context.Context, id uint) (*models.En
 		return nil, err
 	}
 	return &envio, nil
+}
+
+func (r *gormEnvioRepository) FindByCodigoGuia(ctx context.Context, codigoGuia string) (*models.Envio, error) {
+	var envio models.Envio
+	err := r.db.WithContext(ctx).
+		Where("codigo_guia = ?", codigoGuia).
+		First(&envio).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &envio, nil
+}
+
+func (r *gormEnvioRepository) NextCodigoGuia(ctx context.Context) (string, error) {
+	var codigos []string
+	if err := r.db.WithContext(ctx).
+		Model(&models.Envio{}).
+		Order("id DESC").
+		Pluck("codigo_guia", &codigos).Error; err != nil {
+		return "", err
+	}
+	return ComputeNextCodigoGuia(codigos), nil
+}
+
+// ComputeNextCodigoGuia calcula el siguiente código secuencial de 4 dígitos
+// a partir de "0101" según las guías registradas.
+func ComputeNextCodigoGuia(codigos []string) string {
+	maxNum := 100
+	existing := make(map[string]struct{}, len(codigos))
+	for _, raw := range codigos {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+		existing[trimmed] = struct{}{}
+		if n, err := strconv.Atoi(trimmed); err == nil && n > maxNum {
+			maxNum = n
+		}
+	}
+
+	next := maxNum + 1
+	for {
+		candidate := fmt.Sprintf("%04d", next)
+		if _, exists := existing[candidate]; !exists {
+			return candidate
+		}
+		next++
+	}
 }
 
 func (r *gormEnvioRepository) Create(ctx context.Context, envio *models.Envio) error {

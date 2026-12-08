@@ -13,6 +13,7 @@ import (
 type ConductorRepository interface {
 	FindAll(ctx context.Context) ([]models.Conductor, error)
 	FindByID(ctx context.Context, id uint) (*models.Conductor, error)
+	FindByLicencia(ctx context.Context, licencia string) (*models.Conductor, error)
 	Create(ctx context.Context, conductor *models.Conductor) error
 	Update(ctx context.Context, conductor *models.Conductor) error
 	Delete(ctx context.Context, id uint) (bool, error)
@@ -41,6 +42,20 @@ func (r *gormConductorRepository) FindByID(ctx context.Context, id uint) (*model
 	err := r.db.WithContext(ctx).
 		Preload("Sucursal").
 		First(&conductor, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &conductor, nil
+}
+
+func (r *gormConductorRepository) FindByLicencia(ctx context.Context, licencia string) (*models.Conductor, error) {
+	var conductor models.Conductor
+	err := r.db.WithContext(ctx).
+		Where("licencia = ?", licencia).
+		First(&conductor).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
 	}

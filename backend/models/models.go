@@ -154,13 +154,13 @@ func seedDemoData(db *gorm.DB) error {
 				Nombre:    "Matriz Guayaquil",
 				Ciudad:    "Guayaquil",
 				Direccion: "Av. Juan Tanca Marengo Km 4.5",
-				Telefono:  "042680410",
+				Telefono:  "0426804100",
 			},
 			{
 				Nombre:    "Sede Quito",
 				Ciudad:    "Quito",
 				Direccion: "Av. Galo Plaza Lasso N54-120",
-				Telefono:  "022410820",
+				Telefono:  "0224108200",
 			},
 		}
 		if err := db.Create(&sucursales).Error; err != nil {
@@ -188,13 +188,13 @@ func seedDemoData(db *gorm.DB) error {
 			conductores := []Conductor{
 				{
 					NombreCompleto: "Carlos Andrade Vera",
-					Licencia:       "GYE-09241855",
+					Licencia:       "0924185501",
 					Telefono:       "0991234567",
 					SucursalID:     suc1.ID,
 				},
 				{
 					NombreCompleto: "Luis Morales Paredes",
-					Licencia:       "UIO-17182934",
+					Licencia:       "1718293402",
 					Telefono:       "0987654321",
 					SucursalID:     suc2.ID,
 				},
