@@ -43,27 +43,43 @@
           [control]="vehiculoForm.controls.placa"
         />
 
-        <app-form-field
-          id="marca"
-          label="Marca / Modelo"
-          placeholder="Ej. Kenworth T370"
-          [control]="vehiculoForm.controls.marca"
-        />
+        <div class="field-group">
+          <label class="field-label" for="marca">
+            Marca / Modelo (Catálogo)
+            <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="marca"
+            class="field-select"
+            [class.is-invalid]="showMarcaError"
+            [formControl]="vehiculoForm.controls.marca"
+            [attr.aria-invalid]="showMarcaError"
+          >
+            <option value="" disabled>Selecciona un modelo del catálogo...</option>
+            @for (modelo of catalogoVehiculos; track modelo.marca) {
+              <option [value]="modelo.marca">{{ modelo.marca }}</option>
+            }
+            @if (marcaPersonalizada(); as customMarca) {
+              <option [value]="customMarca">{{ customMarca }}</option>
+            }
+          </select>
 
-        <app-form-field
-          id="capacidad"
-          label="Capacidad"
-          placeholder="Ej. 4 a 11 t (Camión sencillo)"
-          list="capacidades-sugeridas"
-          [control]="vehiculoForm.controls.capacidad"
-        />
+          @if (showMarcaError) {
+            <p class="field-error" role="alert">Debes seleccionar una marca o modelo.</p>
+          }
+        </div>
 
-        <datalist id="capacidades-sugeridas">
-          <option value="1.5 a 3.5 t (Furgón ligero)"></option>
-          <option value="4 a 11 t (Camión sencillo)"></option>
-          <option value="12 a 20 t (Doble troque)"></option>
-          <option value="25 a 35 t (Tractocamión)"></option>
-        </datalist>
+        <div class="field-group">
+          <app-form-field
+            id="capacidad"
+            label="Capacidad"
+            placeholder="Se autocompleta al elegir el modelo"
+            [control]="vehiculoForm.controls.capacidad"
+          />
+          <p class="field-hint">
+            Se completa automáticamente desde el catálogo (editable si requieres ajustarla).
+          </p>
+        </div>
 
         <div class="field-group">
           <label class="field-label" for="vehiculo_sucursal_id">

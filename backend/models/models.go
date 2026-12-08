@@ -139,5 +139,106 @@ func AutoMigrateAndSeed(db *gorm.DB) error {
 		log.Println("Seeder: usuario inicial 'admin' creado correctamente.")
 	}
 
+	return seedDemoData(db)
+}
+
+func seedDemoData(db *gorm.DB) error {
+	var sucCount int64
+	if err := db.Model(&Sucursal{}).Count(&sucCount).Error; err != nil {
+		return err
+	}
+
+	if sucCount == 0 {
+		sucursales := []Sucursal{
+			{
+				Nombre:    "Matriz Guayaquil",
+				Ciudad:    "Guayaquil",
+				Direccion: "Av. Juan Tanca Marengo Km 4.5",
+				Telefono:  "042680410",
+			},
+			{
+				Nombre:    "Sede Quito",
+				Ciudad:    "Quito",
+				Direccion: "Av. Galo Plaza Lasso N54-120",
+				Telefono:  "022410820",
+			},
+		}
+		if err := db.Create(&sucursales).Error; err != nil {
+			return err
+		}
+		log.Println("Seeder: 2 sucursales iniciales creadas (Matriz Guayaquil, Sede Quito).")
+	}
+
+	var condCount int64
+	if err := db.Model(&Conductor{}).Count(&condCount).Error; err != nil {
+		return err
+	}
+
+	if condCount == 0 {
+		var sucursales []Sucursal
+		if err := db.Order("id ASC").Limit(2).Find(&sucursales).Error; err != nil {
+			return err
+		}
+		if len(sucursales) > 0 {
+			suc1 := sucursales[0]
+			suc2 := sucursales[0]
+			if len(sucursales) > 1 {
+				suc2 = sucursales[1]
+			}
+			conductores := []Conductor{
+				{
+					NombreCompleto: "Carlos Andrade Vera",
+					Licencia:       "GYE-09241855",
+					Telefono:       "0991234567",
+					SucursalID:     suc1.ID,
+				},
+				{
+					NombreCompleto: "Luis Morales Paredes",
+					Licencia:       "UIO-17182934",
+					Telefono:       "0987654321",
+					SucursalID:     suc2.ID,
+				},
+			}
+			if err := db.Create(&conductores).Error; err != nil {
+				return err
+			}
+			log.Println("Seeder: 2 conductores iniciales creados.")
+		}
+	}
+
+	var vehCount int64
+	if err := db.Model(&Vehiculo{}).Count(&vehCount).Error; err != nil {
+		return err
+	}
+
+	if vehCount == 0 {
+		var conductores []Conductor
+		if err := db.Order("id ASC").Limit(2).Find(&conductores).Error; err != nil {
+			return err
+		}
+		if len(conductores) >= 2 {
+			vehiculos := []Vehiculo{
+				{
+					Placa:       "GBA-4510",
+					Marca:       "HINO GH (Camión sencillo)",
+					Capacidad:   "4 a 11 t (Camión sencillo)",
+					SucursalID:  conductores[0].SucursalID,
+					ConductorID: conductores[0].ID,
+				},
+				{
+					Placa:       "PBA-8821",
+					Marca:       "Kenworth T800 (Tractomula)",
+					Capacidad:   "28 a 34 t (Tractomula / Mula)",
+					SucursalID:  conductores[1].SucursalID,
+					ConductorID: conductores[1].ID,
+				},
+			}
+			if err := db.Create(&vehiculos).Error; err != nil {
+				return err
+			}
+			log.Println("Seeder: 2 vehículos iniciales creados.")
+		}
+	}
+
 	return nil
 }

@@ -13,6 +13,34 @@ import { VehiculosService } from '../../core/services/vehiculos.service';
 import { extractHttpErrorMessage } from '../../core/utils/http-error.util';
 import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
 
+interface VehiculoCatalogoItem {
+  marca: string;
+  capacidad: string;
+}
+
+const CATALOGO_VEHICULOS: VehiculoCatalogoItem[] = [
+  {
+    marca: 'HINO GH (Camión sencillo)',
+    capacidad: '4 a 11 t (Camión sencillo)',
+  },
+  {
+    marca: 'Chevrolet NHR / NPR (Furgón ligero)',
+    capacidad: '1.5 a 3.5 t (Furgón)',
+  },
+  {
+    marca: 'Kenworth T800 (Tractomula)',
+    capacidad: '28 a 34 t (Tractomula / Mula)',
+  },
+  {
+    marca: 'Mercedes-Benz Actros (Tractocamión)',
+    capacidad: '28 a 34 t (Tractocamión)',
+  },
+  {
+    marca: 'Volvo FH16 (Plataforma pesada)',
+    capacidad: '35 a 45 t (Plataforma)',
+  },
+];
+
 @Component({
   selector: 'app-vehiculos',
   standalone: true,
@@ -26,11 +54,13 @@ export class VehiculosComponent implements OnInit {
   private readonly sucursalService = inject(SucursalService);
   private readonly conductoresService = inject(ConductoresService);
 
+  protected readonly catalogoVehiculos = CATALOGO_VEHICULOS;
   protected readonly vehiculos = signal<Vehiculo[]>([]);
   protected readonly sucursales = signal<Sucursal[]>([]);
   protected readonly conductores = signal<Conductor[]>([]);
   protected readonly filterBySucursal = signal(true);
   protected readonly selectedSucursalId = signal<number>(0);
+  protected readonly marcaPersonalizada = signal<string | null>(null);
 
   protected readonly isLoadingList = signal(false);
   protected readonly isSubmitting = signal(false);
@@ -58,6 +88,15 @@ export class VehiculosComponent implements OnInit {
   });
 
   constructor() {
+    this.vehiculoForm.controls.marca.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((marca) => {
+        const match = this.catalogoVehiculos.find((item) => item.marca === marca);
+        if (match) {
+          this.vehiculoForm.controls.capacidad.setValue(match.capacidad, { emitEvent: false });
+        }
+      });
+
     this.vehiculoForm.controls.sucursal_id.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((sucursalId) => {
@@ -183,13 +222,19 @@ export class VehiculosComponent implements OnInit {
     }
 
     this.selectedSucursalId.set(vehiculo.sucursal_id);
-    this.vehiculoForm.setValue({
-      placa: vehiculo.placa,
-      marca: vehiculo.marca,
-      capacidad: vehiculo.capacidad,
-      sucursal_id: vehiculo.sucursal_id,
-      conductor_id: vehiculo.conductor_id,
-    });
+    const inCatalogo = this.catalogoVehiculos.some((item) => item.marca === vehiculo.marca);
+    this.marcaPersonalizada.set(inCatalogo ? null : vehiculo.marca);
+
+    this.vehiculoForm.setValue(
+      {
+        placa: vehiculo.placa,
+        marca: vehiculo.marca,
+        capacidad: vehiculo.capacidad,
+        sucursal_id: vehiculo.sucursal_id,
+        conductor_id: vehiculo.conductor_id,
+      },
+      { emitEvent: false }
+    );
   }
 
   protected cancelEdit(): void {
@@ -231,6 +276,11 @@ export class VehiculosComponent implements OnInit {
     });
   }
 
+  protected get showMarcaError(): boolean {
+    const ctrl = this.vehiculoForm.controls.marca;
+    return ctrl.invalid && (ctrl.dirty || ctrl.touched);
+  }
+
   protected get showSucursalError(): boolean {
     const ctrl = this.vehiculoForm.controls.sucursal_id;
     return ctrl.invalid && (ctrl.dirty || ctrl.touched);
@@ -244,12 +294,16 @@ export class VehiculosComponent implements OnInit {
   private resetForm(): void {
     this.editingId.set(null);
     this.selectedSucursalId.set(0);
-    this.vehiculoForm.reset({
-      placa: '',
-      marca: '',
-      capacidad: '',
-      sucursal_id: 0,
-      conductor_id: 0,
-    });
+    this.marcaPersonalizada.set(null);
+    this.vehiculoForm.reset(
+      {
+        placa: '',
+        marca: '',
+        capacidad: '',
+        sucursal_id: 0,
+        conductor_id: 0,
+      },
+      { emitEvent: false }
+    );
   }
 }
