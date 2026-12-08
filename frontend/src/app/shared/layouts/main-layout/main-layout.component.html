@@ -1,12 +1,45 @@
 <div class="layout-shell">
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-badge" aria-hidden="true">WT</span>
-        <div class="brand-copy">
-          <span class="brand-title">WelsSoft Transporte</span>
-          <span class="brand-subtitle">Panel Logístico</span>
+      <div class="brand-nav">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">WT</span>
+          <div class="brand-copy">
+            <span class="brand-title">WelsSoft Transporte</span>
+            <span class="brand-subtitle">Panel Logístico</span>
+          </div>
         </div>
+
+        <nav class="topbar-nav" aria-label="Módulos del sistema">
+          <a
+            routerLink="/sucursales"
+            routerLinkActive="is-active"
+            class="nav-link"
+          >
+            Sucursales
+          </a>
+          <a
+            routerLink="/conductores"
+            routerLinkActive="is-active"
+            class="nav-link"
+          >
+            Conductores
+          </a>
+          <a
+            routerLink="/vehiculos"
+            routerLinkActive="is-active"
+            class="nav-link"
+          >
+            Vehículos
+          </a>
+          <a
+            routerLink="/envios"
+            routerLinkActive="is-active"
+            class="nav-link"
+          >
+            Envíos
+          </a>
+        </nav>
       </div>
 
       <div class="user-actions">

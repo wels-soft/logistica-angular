@@ -15,6 +15,7 @@ export class FormFieldComponent {
   @Input() type: 'text' | 'password' | 'tel' | 'email' = 'text';
   @Input() placeholder = '';
   @Input() autocomplete = 'off';
+  @Input() list: string | null = null;
   @Input() requiredField = true;
   @Input() customErrors: Record<string, string> = {};
 

@@ -51,10 +51,16 @@ func main() {
 	usuarioRepo := repository.NewUsuarioRepository(db)
 	sessionRepo := repository.NewSessionRepository(db)
 	sucursalRepo := repository.NewSucursalRepository(db)
+	conductorRepo := repository.NewConductorRepository(db)
+	vehiculoRepo := repository.NewVehiculoRepository(db)
+	envioRepo := repository.NewEnvioRepository(db)
 
 	authMiddleware := authmw.NewAuthMiddleware(sessionRepo, sessionSecret, cookieSecure)
 	authHandler := handlers.NewAuthHandler(usuarioRepo, sessionRepo, sessionSecret, cookieSecure)
 	sucursalHandler := handlers.NewSucursalHandler(sucursalRepo)
+	conductorHandler := handlers.NewConductorHandler(conductorRepo, sucursalRepo)
+	vehiculoHandler := handlers.NewVehiculoHandler(vehiculoRepo, sucursalRepo, conductorRepo)
+	envioHandler := handlers.NewEnvioHandler(envioRepo, vehiculoRepo, conductorRepo, sucursalRepo)
 
 	e := echo.New()
 	e.Use(middleware.RequestLogger())
@@ -91,6 +97,21 @@ func main() {
 	protected.POST("/sucursales", sucursalHandler.Create)
 	protected.PUT("/sucursales/:id", sucursalHandler.Update)
 	protected.DELETE("/sucursales/:id", sucursalHandler.Delete)
+
+	protected.GET("/conductores", conductorHandler.List)
+	protected.POST("/conductores", conductorHandler.Create)
+	protected.PUT("/conductores/:id", conductorHandler.Update)
+	protected.DELETE("/conductores/:id", conductorHandler.Delete)
+
+	protected.GET("/vehiculos", vehiculoHandler.List)
+	protected.POST("/vehiculos", vehiculoHandler.Create)
+	protected.PUT("/vehiculos/:id", vehiculoHandler.Update)
+	protected.DELETE("/vehiculos/:id", vehiculoHandler.Delete)
+
+	protected.GET("/envios", envioHandler.List)
+	protected.POST("/envios", envioHandler.Create)
+	protected.PUT("/envios/:id", envioHandler.Update)
+	protected.DELETE("/envios/:id", envioHandler.Delete)
 
 	log.Printf("Backend API iniciado en puerto :%s (CORS: %s, CookieSecure: %v)", port, allowedOrigin, cookieSecure)
 	if err := e.Start(":" + port); err != nil {

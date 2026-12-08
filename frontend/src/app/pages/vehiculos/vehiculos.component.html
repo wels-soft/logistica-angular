@@ -1,0 +1,270 @@
+<section class="crud-page">
+  <header class="page-header">
+    <div>
+      <h1>Gestión de Vehículos</h1>
+      <p>Administra la flota de transporte vinculada a sucursales y choferes titulares.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      [disabled]="isLoadingList()"
+      (click)="loadData()"
+    >
+      {{ isLoadingList() ? 'Actualizando...' : 'Actualizar listado' }}
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="loadData()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <div class="crud-grid">
+    <section class="card form-card" aria-labelledby="vehiculo-form-title">
+      <h2 id="vehiculo-form-title">
+        {{ editingId() !== null ? 'Editar Vehículo #' + editingId() : 'Nuevo Vehículo' }}
+      </h2>
+
+      <form class="crud-form" [formGroup]="vehiculoForm" (ngSubmit)="onSubmit()" novalidate>
+        <app-form-field
+          id="placa"
+          label="Placa"
+          placeholder="Ej. WST-458"
+          [control]="vehiculoForm.controls.placa"
+        />
+
+        <app-form-field
+          id="marca"
+          label="Marca / Modelo"
+          placeholder="Ej. Kenworth T370"
+          [control]="vehiculoForm.controls.marca"
+        />
+
+        <app-form-field
+          id="capacidad"
+          label="Capacidad"
+          placeholder="Ej. 4 a 11 t (Camión sencillo)"
+          list="capacidades-sugeridas"
+          [control]="vehiculoForm.controls.capacidad"
+        />
+
+        <datalist id="capacidades-sugeridas">
+          <option value="1.5 a 3.5 t (Furgón ligero)"></option>
+          <option value="4 a 11 t (Camión sencillo)"></option>
+          <option value="12 a 20 t (Doble troque)"></option>
+          <option value="25 a 35 t (Tractocamión)"></option>
+        </datalist>
+
+        <div class="field-group">
+          <label class="field-label" for="vehiculo_sucursal_id">
+            Sucursal de operación
+            <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="vehiculo_sucursal_id"
+            class="field-select"
+            [class.is-invalid]="showSucursalError"
+            [formControl]="vehiculoForm.controls.sucursal_id"
+            [attr.aria-invalid]="showSucursalError"
+          >
+            <option [ngValue]="0" disabled>Selecciona una sucursal...</option>
+            @for (s of sucursales(); track s.id) {
+              <option [ngValue]="s.id">{{ s.nombre }} ({{ s.ciudad }})</option>
+            }
+          </select>
+
+          @if (showSucursalError) {
+            <p class="field-error" role="alert">Debes seleccionar una sucursal.</p>
+          }
+
+          @if (!isLoadingList() && sucursales().length === 0) {
+            <p class="field-hint">
+              No hay sucursales registradas.
+              <a routerLink="/sucursales">Crea una sucursal primero</a>.
+            </p>
+          }
+        </div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label class="field-label" for="vehiculo_conductor_id">
+              Conductor titular
+              <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <label class="filter-toggle">
+              <input
+                type="checkbox"
+                [checked]="filterBySucursal()"
+                (change)="toggleFilterBySucursal($any($event.target).checked)"
+              />
+              <span>Filtrar por sucursal</span>
+            </label>
+          </div>
+
+          <select
+            id="vehiculo_conductor_id"
+            class="field-select"
+            [class.is-invalid]="showConductorError"
+            [formControl]="vehiculoForm.controls.conductor_id"
+            [attr.aria-invalid]="showConductorError"
+          >
+            <option [ngValue]="0" disabled>Selecciona el chofer titular...</option>
+            @for (c of conductoresDisponibles(); track c.id) {
+              <option [ngValue]="c.id">
+                {{ c.nombre_completo }} — {{ c.licencia }} ({{ c.sucursal?.nombre || 'Sede #' + c.sucursal_id }})
+              </option>
+            }
+          </select>
+
+          @if (showConductorError) {
+            <p class="field-error" role="alert">Debes asignar un conductor titular.</p>
+          }
+
+          @if (!isLoadingList() && conductores().length === 0) {
+            <p class="field-hint">
+              No hay conductores registrados.
+              <a routerLink="/conductores">Registra un conductor primero</a>.
+            </p>
+          } @else if (
+            filterBySucursal() &&
+            selectedSucursalId() > 0 &&
+            conductoresDisponibles().length === 0
+          ) {
+            <p class="field-hint">
+              No hay conductores en esta sucursal. Desmarca "Filtrar por sucursal" para ver todos.
+            </p>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="vehiculoForm.invalid || isSubmitting()"
+          >
+            {{
+              isSubmitting()
+                ? 'Guardando...'
+                : editingId() !== null
+                  ? 'Guardar cambios'
+                  : 'Registrar vehículo'
+            }}
+          </button>
+
+          @if (editingId() !== null) {
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+              Cancelar
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="card table-card" aria-labelledby="vehiculos-table-title">
+      <div class="table-header">
+        <h2 id="vehiculos-table-title">Flota de Vehículos ({{ vehiculos().length }})</h2>
+      </div>
+
+      @if (isLoadingList()) {
+        <p class="state-message">Cargando vehículos...</p>
+      } @else if (vehiculos().length === 0) {
+        <p class="state-message">
+          No hay vehículos registrados aún. Registra el primero desde el formulario.
+        </p>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Placa</th>
+                <th>Marca / Capacidad</th>
+                <th>Sucursal</th>
+                <th>Chofer Titular</th>
+                <th class="actions-col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of vehiculos(); track item.id) {
+                <tr [class.editing-row]="editingId() === item.id">
+                  <td>{{ item.id }}</td>
+                  <td>
+                    <span class="badge badge-info">{{ item.placa }}</span>
+                  </td>
+                  <td>
+                    <span class="strong-cell">{{ item.marca }}</span>
+                    <span class="sub-meta">{{ item.capacidad }}</span>
+                  </td>
+                  <td>
+                    @if (item.sucursal) {
+                      <span class="strong-cell">{{ item.sucursal.nombre }}</span>
+                      <span class="sub-meta">{{ item.sucursal.ciudad }}</span>
+                    } @else {
+                      <span>Sucursal #{{ item.sucursal_id }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (item.conductor) {
+                      <span class="strong-cell">{{ item.conductor.nombre_completo }}</span>
+                      <span class="sub-meta">Lic. {{ item.conductor.licencia }}</span>
+                    } @else {
+                      <span>Conductor #{{ item.conductor_id }}</span>
+                    }
+                  </td>
+                  <td class="actions-cell">
+                    @if (confirmDeleteId() === item.id) {
+                      <div class="confirm-group">
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="deletingId() === item.id"
+                          (click)="confirmDelete(item.id)"
+                        >
+                          {{ deletingId() === item.id ? 'Eliminando...' : 'Confirmar' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="cancelDelete()"
+                        >
+                          No
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="action-group">
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="startEdit(item)"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          (click)="requestDelete(item.id)"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+</section>

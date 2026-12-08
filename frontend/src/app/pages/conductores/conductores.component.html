@@ -1,0 +1,203 @@
+<section class="crud-page">
+  <header class="page-header">
+    <div>
+      <h1>Gestión de Conductores</h1>
+      <p>Registra choferes y asígnalos directamente a una sucursal operativa.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      [disabled]="isLoadingList()"
+      (click)="loadData()"
+    >
+      {{ isLoadingList() ? 'Actualizando...' : 'Actualizar listado' }}
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="loadData()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <div class="crud-grid">
+    <section class="card form-card" aria-labelledby="conductor-form-title">
+      <h2 id="conductor-form-title">
+        {{ editingId() !== null ? 'Editar Conductor #' + editingId() : 'Nuevo Conductor' }}
+      </h2>
+
+      <form class="crud-form" [formGroup]="conductorForm" (ngSubmit)="onSubmit()" novalidate>
+        <app-form-field
+          id="nombre_completo"
+          label="Nombre completo"
+          placeholder="Ej. Carlos Mendoza Ríos"
+          [control]="conductorForm.controls.nombre_completo"
+        />
+
+        <app-form-field
+          id="licencia"
+          label="Número de licencia"
+          placeholder="Ej. Q-45891234"
+          [control]="conductorForm.controls.licencia"
+        />
+
+        <app-form-field
+          id="telefono"
+          label="Teléfono"
+          type="tel"
+          placeholder="Ej. 3001234567"
+          [control]="conductorForm.controls.telefono"
+          [customErrors]="telefonoErrors"
+        />
+
+        <div class="field-group">
+          <label class="field-label" for="sucursal_id">
+            Sucursal asignada
+            <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="sucursal_id"
+            class="field-select"
+            [class.is-invalid]="showSucursalError"
+            [formControl]="conductorForm.controls.sucursal_id"
+            [attr.aria-invalid]="showSucursalError"
+          >
+            <option [ngValue]="0" disabled>Selecciona una sucursal...</option>
+            @for (s of sucursales(); track s.id) {
+              <option [ngValue]="s.id">{{ s.nombre }} ({{ s.ciudad }})</option>
+            }
+          </select>
+
+          @if (showSucursalError) {
+            <p class="field-error" role="alert">Debes seleccionar una sucursal.</p>
+          }
+
+          @if (!isLoadingList() && sucursales().length === 0) {
+            <p class="field-hint">
+              No hay sucursales registradas.
+              <a routerLink="/sucursales">Crea una sucursal primero</a>.
+            </p>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="conductorForm.invalid || isSubmitting()"
+          >
+            {{
+              isSubmitting()
+                ? 'Guardando...'
+                : editingId() !== null
+                  ? 'Guardar cambios'
+                  : 'Registrar conductor'
+            }}
+          </button>
+
+          @if (editingId() !== null) {
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+              Cancelar
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="card table-card" aria-labelledby="conductores-table-title">
+      <div class="table-header">
+        <h2 id="conductores-table-title">Conductores Registrados ({{ conductores().length }})</h2>
+      </div>
+
+      @if (isLoadingList()) {
+        <p class="state-message">Cargando conductores...</p>
+      } @else if (conductores().length === 0) {
+        <p class="state-message">
+          No hay conductores registrados aún. Registra el primero desde el formulario.
+        </p>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre completo</th>
+                <th>Licencia</th>
+                <th>Teléfono</th>
+                <th>Sucursal</th>
+                <th class="actions-col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of conductores(); track item.id) {
+                <tr [class.editing-row]="editingId() === item.id">
+                  <td>{{ item.id }}</td>
+                  <td class="strong-cell">{{ item.nombre_completo }}</td>
+                  <td>
+                    <span class="badge badge-info">{{ item.licencia }}</span>
+                  </td>
+                  <td>{{ item.telefono }}</td>
+                  <td>
+                    @if (item.sucursal) {
+                      <span class="strong-cell">{{ item.sucursal.nombre }}</span>
+                      <span class="sub-meta">{{ item.sucursal.ciudad }}</span>
+                    } @else {
+                      <span>Sucursal #{{ item.sucursal_id }}</span>
+                    }
+                  </td>
+                  <td class="actions-cell">
+                    @if (confirmDeleteId() === item.id) {
+                      <div class="confirm-group">
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="deletingId() === item.id"
+                          (click)="confirmDelete(item.id)"
+                        >
+                          {{ deletingId() === item.id ? 'Eliminando...' : 'Confirmar' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="cancelDelete()"
+                        >
+                          No
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="action-group">
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          (click)="startEdit(item)"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          (click)="requestDelete(item.id)"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+</section>

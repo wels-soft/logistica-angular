@@ -38,6 +38,61 @@ func (Sucursal) TableName() string {
 	return "sucursales"
 }
 
+// Conductor representa a un chofer asignado a una sucursal.
+type Conductor struct {
+	ID             uint      `gorm:"primaryKey" json:"id"`
+	NombreCompleto string    `gorm:"size:150;not null" json:"nombre_completo"`
+	Licencia       string    `gorm:"uniqueIndex;size:60;not null" json:"licencia"`
+	Telefono       string    `gorm:"size:40;not null" json:"telefono"`
+	SucursalID     uint      `gorm:"index;not null" json:"sucursal_id"`
+	Sucursal       *Sucursal `gorm:"foreignKey:SucursalID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"sucursal,omitempty"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+func (Conductor) TableName() string {
+	return "conductores"
+}
+
+// Vehiculo representa una unidad de transporte asignada a una sucursal y un conductor titular.
+type Vehiculo struct {
+	ID          uint       `gorm:"primaryKey" json:"id"`
+	Placa       string     `gorm:"uniqueIndex;size:20;not null" json:"placa"`
+	Marca       string     `gorm:"size:100;not null" json:"marca"`
+	Capacidad   string     `gorm:"size:100;not null" json:"capacidad"`
+	SucursalID  uint       `gorm:"index;not null" json:"sucursal_id"`
+	Sucursal    *Sucursal  `gorm:"foreignKey:SucursalID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"sucursal,omitempty"`
+	ConductorID uint       `gorm:"index;not null" json:"conductor_id"`
+	Conductor   *Conductor `gorm:"foreignKey:ConductorID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"conductor,omitempty"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
+func (Vehiculo) TableName() string {
+	return "vehiculos"
+}
+
+// Envio representa una guía de despacho asociada a un vehículo, conductor y sucursal de origen.
+type Envio struct {
+	ID            uint       `gorm:"primaryKey" json:"id"`
+	CodigoGuia    string     `gorm:"uniqueIndex;size:60;not null" json:"codigo_guia"`
+	ClienteNombre string     `gorm:"size:150;not null" json:"cliente_nombre"`
+	CiudadDestino string     `gorm:"size:100;not null" json:"ciudad_destino"`
+	Estado        string     `gorm:"size:30;not null;default:Pendiente" json:"estado"`
+	VehiculoID    uint       `gorm:"index;not null" json:"vehiculo_id"`
+	Vehiculo      *Vehiculo  `gorm:"foreignKey:VehiculoID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"vehiculo,omitempty"`
+	ConductorID   uint       `gorm:"index;not null" json:"conductor_id"`
+	Conductor     *Conductor `gorm:"foreignKey:ConductorID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"conductor,omitempty"`
+	SucursalID    uint       `gorm:"index;not null" json:"sucursal_id"`
+	Sucursal      *Sucursal  `gorm:"foreignKey:SucursalID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"sucursal,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
+func (Envio) TableName() string {
+	return "envios"
+}
+
 // Session almacena las sesiones activas en base de datos para permitir
 // invalidación real en servidor y protección contra fijación de sesión.
 type Session struct {
@@ -57,7 +112,7 @@ func (Session) TableName() string {
 // AutoMigrateAndSeed ejecuta las migraciones de GORM e inserta el usuario
 // administrador inicial si aún no existe.
 func AutoMigrateAndSeed(db *gorm.DB) error {
-	if err := db.AutoMigrate(&Usuario{}, &Sucursal{}, &Session{}); err != nil {
+	if err := db.AutoMigrate(&Usuario{}, &Sucursal{}, &Conductor{}, &Vehiculo{}, &Envio{}, &Session{}); err != nil {
 		return err
 	}
 

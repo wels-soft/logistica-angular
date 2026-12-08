@@ -1,0 +1,330 @@
+<section class="crud-page">
+  <header class="page-header">
+    <div>
+      <h1>Gestión de Envíos y Despachos</h1>
+      <p>
+        Genera guías enlazadas a tu flota con asignación automática de conductor y sucursal de origen.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      [disabled]="isLoadingList()"
+      (click)="loadData()"
+    >
+      {{ isLoadingList() ? 'Actualizando...' : 'Actualizar listado' }}
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="loadData()">
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <div class="crud-grid">
+    <section class="card form-card" aria-labelledby="envio-form-title">
+      <h2 id="envio-form-title">
+        {{ editingId() !== null ? 'Editar Envío #' + editingId() : 'Nuevo Envío' }}
+      </h2>
+
+      <form class="crud-form" [formGroup]="envioForm" (ngSubmit)="onSubmit()" novalidate>
+        <app-form-field
+          id="codigo_guia"
+          label="Código de guía"
+          placeholder="Ej. GUIA-2026-001"
+          [control]="envioForm.controls.codigo_guia"
+        />
+
+        <app-form-field
+          id="cliente_nombre"
+          label="Cliente / Destinatario"
+          placeholder="Ej. Distribuidora Andina S.A.S."
+          [control]="envioForm.controls.cliente_nombre"
+        />
+
+        <app-form-field
+          id="ciudad_destino"
+          label="Ciudad destino"
+          placeholder="Ej. Medellín"
+          [control]="envioForm.controls.ciudad_destino"
+        />
+
+        <div class="field-group">
+          <label class="field-label" for="envio_vehiculo_id">
+            Vehículo asignado
+            <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="envio_vehiculo_id"
+            class="field-select"
+            [class.is-invalid]="showVehiculoError"
+            [formControl]="envioForm.controls.vehiculo_id"
+            [attr.aria-invalid]="showVehiculoError"
+          >
+            <option [ngValue]="0" disabled>Selecciona un vehículo...</option>
+            @for (v of vehiculos(); track v.id) {
+              <option [ngValue]="v.id">
+                {{ v.placa }} - {{ v.marca }} (Chofer: {{ v.conductor?.nombre_completo || 'Sin asignar' }})
+              </option>
+            }
+          </select>
+
+          @if (showVehiculoError) {
+            <p class="field-error" role="alert">Debes seleccionar un vehículo.</p>
+          }
+
+          @if (!isLoadingList() && vehiculos().length === 0) {
+            <p class="field-hint">
+              No hay vehículos registrados.
+              <a routerLink="/vehiculos">Registra un vehículo primero</a>.
+            </p>
+          }
+        </div>
+
+        <div class="autofill-box" aria-live="polite">
+          <div class="autofill-header">
+            <span class="autofill-title">Asignación automática por vehículo</span>
+            <span class="badge badge-info">Solo lectura</span>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="auto_conductor">Conductor titular</label>
+            <input
+              id="auto_conductor"
+              type="text"
+              class="field-input field-readonly"
+              readonly
+              [value]="autoConductorDisplay() || 'Selecciona un vehículo para autocompletar'"
+            />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="auto_sucursal">Sucursal de origen</label>
+            <input
+              id="auto_sucursal"
+              type="text"
+              class="field-input field-readonly"
+              readonly
+              [value]="autoSucursalDisplay() || 'Selecciona un vehículo para autocompletar'"
+            />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="envio_estado">
+            Estado del envío
+            <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="envio_estado"
+            class="field-select"
+            [formControl]="envioForm.controls.estado"
+          >
+            @for (estado of estadosDisponibles; track estado) {
+              <option [value]="estado">{{ estado }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="envioForm.invalid || isSubmitting()"
+          >
+            {{
+              isSubmitting()
+                ? 'Guardando...'
+                : editingId() !== null
+                  ? 'Guardar cambios'
+                  : 'Crear guía de envío'
+            }}
+          </button>
+
+          @if (editingId() !== null) {
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+              Cancelar
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <div class="envios-main">
+      <!-- Tarjetas KPI Reactivas -->
+      <section class="kpi-grid" aria-label="Indicadores de envíos en vivo">
+        <article class="card kpi-card kpi-total">
+          <span class="kpi-label">Total Guías</span>
+          <strong class="kpi-value">{{ totalGuias() }}</strong>
+        </article>
+        <article class="card kpi-card kpi-ruta">
+          <span class="kpi-label">En Ruta</span>
+          <strong class="kpi-value">{{ enRutaCount() }}</strong>
+        </article>
+        <article class="card kpi-card kpi-entregado">
+          <span class="kpi-label">Entregados</span>
+          <strong class="kpi-value">{{ entregadosCount() }}</strong>
+        </article>
+      </section>
+
+      <section class="card table-card" aria-labelledby="envios-table-title">
+        <div class="table-toolbar">
+          <h2 id="envios-table-title">
+            Guías de Envío ({{ filteredEnvios().length }} de {{ envios().length }})
+          </h2>
+
+          <div class="filter-controls">
+            <input
+              type="search"
+              class="field-input search-input"
+              placeholder="Buscar por guía, cliente o ciudad..."
+              [value]="searchQuery()"
+              (input)="onSearchInput($any($event.target).value)"
+              aria-label="Buscar envíos por código de guía, cliente o ciudad"
+            />
+
+            <div class="status-pills" role="group" aria-label="Filtrar por estado">
+              @for (filtro of filtrosEstado; track filtro) {
+                <button
+                  type="button"
+                  class="pill-btn"
+                  [class.is-selected]="estadoFilter() === filtro"
+                  (click)="setEstadoFilter(filtro)"
+                >
+                  {{ filtro }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (isLoadingList()) {
+          <p class="state-message">Cargando envíos...</p>
+        } @else if (envios().length === 0) {
+          <p class="state-message">
+            No hay envíos registrados aún. Crea la primera guía desde el formulario.
+          </p>
+        } @else if (filteredEnvios().length === 0) {
+          <p class="state-message">
+            No hay envíos que coincidan con el filtro aplicado.
+          </p>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Guía</th>
+                  <th>Cliente / Destino</th>
+                  <th>Vehículo / Chofer</th>
+                  <th>Origen</th>
+                  <th>Estado</th>
+                  <th class="actions-col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredEnvios(); track item.id) {
+                  <tr [class.editing-row]="editingId() === item.id">
+                    <td class="strong-cell">{{ item.codigo_guia }}</td>
+                    <td>
+                      <span class="strong-cell">{{ item.cliente_nombre }}</span>
+                      <span class="sub-meta">Destino: {{ item.ciudad_destino }}</span>
+                    </td>
+                    <td>
+                      <span class="strong-cell">
+                        {{ item.vehiculo?.placa || 'Vehículo #' + item.vehiculo_id }}
+                      </span>
+                      <span class="sub-meta">
+                        {{ item.conductor?.nombre_completo || 'Conductor #' + item.conductor_id }}
+                      </span>
+                    </td>
+                    <td>
+                      @if (item.sucursal) {
+                        <span>{{ item.sucursal.nombre }}</span>
+                        <span class="sub-meta">{{ item.sucursal.ciudad }}</span>
+                      } @else {
+                        <span>Sucursal #{{ item.sucursal_id }}</span>
+                      }
+                    </td>
+                    <td>
+                      <span
+                        class="status-badge"
+                        [class.status-pendiente]="item.estado === 'Pendiente'"
+                        [class.status-en-ruta]="item.estado === 'En Ruta'"
+                        [class.status-entregado]="item.estado === 'Entregado'"
+                      >
+                        {{ item.estado }}
+                      </span>
+                    </td>
+                    <td class="actions-cell">
+                      @if (confirmDeleteId() === item.id) {
+                        <div class="confirm-group">
+                          <button
+                            type="button"
+                            class="btn btn-danger btn-sm"
+                            [disabled]="deletingId() === item.id"
+                            (click)="confirmDelete(item.id)"
+                          >
+                            {{ deletingId() === item.id ? 'Eliminando...' : 'Confirmar' }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            (click)="cancelDelete()"
+                          >
+                            No
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="action-group">
+                          @if (getNextEstado(item.estado); as nextEstado) {
+                            <button
+                              type="button"
+                              class="btn btn-advance btn-sm"
+                              [disabled]="updatingStatusId() === item.id"
+                              (click)="advanceEstado(item)"
+                              [title]="'Cambiar estado a ' + nextEstado"
+                            >
+                              {{
+                                updatingStatusId() === item.id
+                                  ? 'Actualizando...'
+                                  : '→ ' + nextEstado
+                              }}
+                            </button>
+                          }
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            (click)="startEdit(item)"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-danger btn-sm"
+                            (click)="requestDelete(item.id)"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+</section>

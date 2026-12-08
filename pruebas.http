@@ -1,6 +1,6 @@
 ### Variables de entorno para pruebas (VS Code REST Client / Postman)
 # Desarrollo local:
-@baseUrl = http://localhost:8086
+@baseUrl = https://transporte.welssoft.net
 # Producción:
 # @baseUrl = https://transporte.welssoft.net
 

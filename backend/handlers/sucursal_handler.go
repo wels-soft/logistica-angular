@@ -142,6 +142,11 @@ func (h *SucursalHandler) Delete(c *echo.Context) error {
 
 	deleted, err := h.repo.Delete(c.Request().Context(), id)
 	if err != nil {
+		if isForeignKeyViolation(err) {
+			return c.JSON(http.StatusConflict, map[string]string{
+				"error": "No se puede eliminar la sucursal porque tiene conductores, vehículos o envíos asociados",
+			})
+		}
 		return c.JSON(http.StatusInternalServerError, map[string]string{
 			"error": "Error al eliminar la sucursal",
 		})
