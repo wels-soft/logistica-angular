@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { CIUDADES_ECUADOR } from '../../core/data/ciudades-ecuador';
 import { Envio, EnvioPayload, EstadoEnvio } from '../../core/models/envio.model';
 import { Vehiculo } from '../../core/models/vehiculo.model';
 import { EnviosService } from '../../core/services/envios.service';
@@ -25,6 +26,7 @@ export class EnviosComponent implements OnInit {
   private readonly enviosService = inject(EnviosService);
   private readonly vehiculosService = inject(VehiculosService);
 
+  protected readonly ciudadesEcuador = CIUDADES_ECUADOR;
   protected readonly estadosDisponibles: EstadoEnvio[] = ['Pendiente', 'En Ruta', 'Entregado'];
   protected readonly filtrosEstado: EstadoFiltro[] = ['Todos', 'Pendiente', 'En Ruta', 'Entregado'];
 

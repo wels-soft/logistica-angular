@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CIUDADES_ECUADOR } from '../../core/data/ciudades-ecuador';
 import { Sucursal, SucursalPayload } from '../../core/models/sucursal.model';
 import { SucursalService } from '../../core/services/sucursal.service';
 import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
@@ -16,6 +17,7 @@ export class SucursalesComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly sucursalService = inject(SucursalService);
 
+  protected readonly ciudadesEcuador = CIUDADES_ECUADOR;
   protected readonly sucursales = signal<Sucursal[]>([]);
   protected readonly isLoadingList = signal(false);
   protected readonly isSubmitting = signal(false);

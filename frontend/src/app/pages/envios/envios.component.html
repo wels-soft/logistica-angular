@@ -55,9 +55,16 @@
         <app-form-field
           id="ciudad_destino"
           label="Ciudad destino"
-          placeholder="Ej. Medellín"
+          placeholder="Ej. Cuenca"
+          list="ciudades-ec"
           [control]="envioForm.controls.ciudad_destino"
         />
+
+        <datalist id="ciudades-ec">
+          @for (ciudad of ciudadesEcuador; track ciudad) {
+            <option [value]="ciudad"></option>
+          }
+        </datalist>
 
         <div class="field-group">
           <label class="field-label" for="envio_vehiculo_id">

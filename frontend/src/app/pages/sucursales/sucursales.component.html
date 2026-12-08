@@ -46,9 +46,16 @@
         <app-form-field
           id="ciudad"
           label="Ciudad"
-          placeholder="Ej. Bogotá"
+          placeholder="Ej. Guayaquil"
+          list="ciudades-ec"
           [control]="sucursalForm.controls.ciudad"
         />
+
+        <datalist id="ciudades-ec">
+          @for (ciudad of ciudadesEcuador; track ciudad) {
+            <option [value]="ciudad"></option>
+          }
+        </datalist>
 
         <app-form-field
           id="direccion"
