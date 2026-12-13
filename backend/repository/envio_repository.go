@@ -84,25 +84,39 @@ func (r *gormEnvioRepository) NextCodigoGuia(ctx context.Context) (string, error
 	return ComputeNextCodigoGuia(codigos), nil
 }
 
-// ComputeNextCodigoGuia calcula el siguiente código secuencial de 4 dígitos
-// a partir de "0101" según las guías registradas.
+// ComputeNextCodigoGuia calcula el siguiente código secuencial correlativo
+// (por defecto formato GUIA-0001, GUIA-0002, ... o siguiendo el prefijo existente).
 func ComputeNextCodigoGuia(codigos []string) string {
-	maxNum := 100
+	maxNum := 0
+	detectedPrefix := "GUIA-"
 	existing := make(map[string]struct{}, len(codigos))
+
 	for _, raw := range codigos {
 		trimmed := strings.TrimSpace(raw)
 		if trimmed == "" {
 			continue
 		}
-		existing[trimmed] = struct{}{}
-		if n, err := strconv.Atoi(trimmed); err == nil && n > maxNum {
-			maxNum = n
+		upper := strings.ToUpper(trimmed)
+		existing[upper] = struct{}{}
+
+		// Extrae el sufijo numérico final si existe
+		idx := len(upper)
+		for idx > 0 && upper[idx-1] >= '0' && upper[idx-1] <= '9' {
+			idx--
+		}
+		if idx < len(upper) {
+			if n, err := strconv.Atoi(upper[idx:]); err == nil && n > maxNum {
+				maxNum = n
+				if idx > 0 {
+					detectedPrefix = upper[:idx]
+				}
+			}
 		}
 	}
 
 	next := maxNum + 1
 	for {
-		candidate := fmt.Sprintf("%04d", next)
+		candidate := fmt.Sprintf("%s%04d", detectedPrefix, next)
 		if _, exists := existing[candidate]; !exists {
 			return candidate
 		}

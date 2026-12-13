@@ -36,12 +36,12 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'sucursales',
+        redirectTo: 'envios',
       },
     ],
   },
   {
     path: '**',
-    redirectTo: 'sucursales',
+    redirectTo: 'envios',
   },
 ];

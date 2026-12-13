@@ -52,7 +52,7 @@ func isValidEstadoEnvio(estado string) bool {
 	}
 }
 
-func normalizeAndValidateEnvio(req *envioRequest) string {
+func normalizeAndValidateEnvio(req *envioRequest, allowAutoCodigo bool) string {
 	req.CodigoGuia = strings.TrimSpace(req.CodigoGuia)
 	req.ClienteNombre = strings.TrimSpace(req.ClienteNombre)
 	req.CiudadDestino = strings.TrimSpace(req.CiudadDestino)
@@ -61,8 +61,11 @@ func normalizeAndValidateEnvio(req *envioRequest) string {
 		req.Estado = "Pendiente"
 	}
 
-	if req.CodigoGuia == "" || req.ClienteNombre == "" || req.CiudadDestino == "" ||
+	if (!allowAutoCodigo && req.CodigoGuia == "") || req.ClienteNombre == "" || req.CiudadDestino == "" ||
 		req.VehiculoID == 0 || req.ConductorID == 0 || req.SucursalID == 0 {
+		if allowAutoCodigo {
+			return "Los campos cliente_nombre, ciudad_destino, vehiculo_id, conductor_id y sucursal_id son obligatorios"
+		}
 		return "Todos los campos (codigo_guia, cliente_nombre, ciudad_destino, vehiculo_id, conductor_id, sucursal_id) son obligatorios"
 	}
 	if !isValidEstadoEnvio(req.Estado) {
@@ -91,13 +94,23 @@ func (h *EnvioHandler) Create(c *echo.Context) error {
 		})
 	}
 
-	if msg := normalizeAndValidateEnvio(&req); msg != "" {
+	if msg := normalizeAndValidateEnvio(&req, true); msg != "" {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": msg,
 		})
 	}
 
 	ctx := c.Request().Context()
+	if req.CodigoGuia == "" || strings.EqualFold(req.CodigoGuia, "AUTO") {
+		nextCodigo, err := h.repo.NextCodigoGuia(ctx)
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{
+				"error": "Error al generar el código de guía secuencial",
+			})
+		}
+		req.CodigoGuia = nextCodigo
+	}
+
 	vehiculo, err := h.vehiculoRepo.FindByID(ctx, req.VehiculoID)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{
@@ -187,7 +200,7 @@ func (h *EnvioHandler) Update(c *echo.Context) error {
 		})
 	}
 
-	if msg := normalizeAndValidateEnvio(&req); msg != "" {
+	if msg := normalizeAndValidateEnvio(&req, false); msg != "" {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": msg,
 		})

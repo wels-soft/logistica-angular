@@ -135,8 +135,14 @@ export class EnviosComponent implements OnInit {
       vehiculos: this.vehiculosService.getAll(),
     }).subscribe({
       next: ({ envios, vehiculos }) => {
-        this.envios.set(envios ?? []);
+        const list = envios ?? [];
+        this.envios.set(list);
         this.vehiculos.set(vehiculos ?? []);
+        if (this.editingId() === null && !this.envioForm.controls.codigo_guia.dirty) {
+          this.envioForm.controls.codigo_guia.setValue(this.computeNextCodigoGuia(list), {
+            emitEvent: false,
+          });
+        }
         this.isLoadingList.set(false);
       },
       error: (err: HttpErrorResponse) => {
@@ -353,12 +359,45 @@ export class EnviosComponent implements OnInit {
     );
   }
 
+  private computeNextCodigoGuia(envios: Envio[]): string {
+    let maxNum = 0;
+    let detectedPrefix = 'GUIA-';
+    const existing = new Set<string>();
+
+    for (const item of envios) {
+      const trimmed = (item.codigo_guia || '').trim().toUpperCase();
+      if (!trimmed) {
+        continue;
+      }
+      existing.add(trimmed);
+      const match = /^(.*?)(\d+)$/.exec(trimmed);
+      if (match) {
+        const n = Number(match[2]);
+        if (!Number.isNaN(n) && n > maxNum) {
+          maxNum = n;
+          if (match[1]) {
+            detectedPrefix = match[1];
+          }
+        }
+      }
+    }
+
+    let next = maxNum + 1;
+    while (true) {
+      const candidate = `${detectedPrefix}${String(next).padStart(4, '0')}`;
+      if (!existing.has(candidate)) {
+        return candidate;
+      }
+      next++;
+    }
+  }
+
   private resetForm(): void {
     this.editingId.set(null);
     this.selectedVehiculoId.set(0);
     this.envioForm.reset(
       {
-        codigo_guia: '',
+        codigo_guia: this.computeNextCodigoGuia(this.envios()),
         cliente_nombre: '',
         ciudad_destino: '',
         estado: 'Pendiente',
