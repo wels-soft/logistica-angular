@@ -310,6 +310,14 @@
                           }
                           <button
                             type="button"
+                            class="btn btn-primary btn-sm"
+                            (click)="descargarFacturaPdf(item)"
+                            title="Descargar Factura PDF de la guía"
+                          >
+                            Factura PDF
+                          </button>
+                          <button
+                            type="button"
                             class="btn btn-secondary btn-sm"
                             (click)="startEdit(item)"
                           >

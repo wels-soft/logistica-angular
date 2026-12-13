@@ -10,6 +10,7 @@ import { Vehiculo } from '../../core/models/vehiculo.model';
 import { EnviosService } from '../../core/services/envios.service';
 import { VehiculosService } from '../../core/services/vehiculos.service';
 import { extractHttpErrorMessage } from '../../core/utils/http-error.util';
+import { FacturaPdfService } from '../../services/factura-pdf.service';
 import { FormFieldComponent } from '../../shared/components/form-field/form-field.component';
 
 type EstadoFiltro = 'Todos' | EstadoEnvio;
@@ -25,6 +26,7 @@ export class EnviosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly enviosService = inject(EnviosService);
   private readonly vehiculosService = inject(VehiculosService);
+  private readonly facturaPdfService = inject(FacturaPdfService);
 
   protected readonly ciudadesEcuador = CIUDADES_ECUADOR;
   protected readonly estadosDisponibles: EstadoEnvio[] = ['Pendiente', 'En Ruta', 'Entregado'];
@@ -258,6 +260,10 @@ export class EnviosComponent implements OnInit {
         );
       },
     });
+  }
+
+  protected descargarFacturaPdf(envio: Envio): void {
+    this.facturaPdfService.generarPDFFacturaDesdeEnvio(envio);
   }
 
   protected startEdit(envio: Envio): void {
